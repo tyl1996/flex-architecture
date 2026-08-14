@@ -17,7 +17,7 @@ const layerInfo: { id: Layer; label: string; icon: typeof Server; color: string 
 ];
 const edgeColors: Record<RelationType, string> = { api: "#8b7cf6", database: "#38bdf8", message: "#f59e0b", file: "#94a3b8" };
 const nodeTypes = { architecture: ArchitectureNode };
-const nodeTypeOptions = ["service", "gateway", "database", "message-queue", "external", "api", "module"];
+const nodeTypeOptions = ["service", "server", "router", "switch", "firewall", "load-balancer", "gateway", "database", "message-queue", "external", "api", "module"];
 type NodeDraft = { name: string; type: string; layer: Layer; environment: string; owner: string; description: string };
 const emptyDraft: NodeDraft = { name: "", type: "service", layer: "software", environment: "Production", owner: "", description: "" };
 
@@ -25,7 +25,7 @@ function Studio() {
   const [data, setData] = useState<ArchitectureData>(initialData as ArchitectureData);
   const [activeLayers, setActiveLayers] = useState<Set<Layer>>(new Set(layerInfo.map((l) => l.id)));
   const [focusedLayer, setFocusedLayer] = useState<Layer | null>(null);
-  const [selected, setSelected] = useState<ArchitectureNodeType | null>(data.nodes[2]);
+  const [selected, setSelected] = useState<ArchitectureNodeType | null>(data.nodes.find((node) => node.id === "order-service") ?? data.nodes[0]);
   const [query, setQuery] = useState("");
   const [zoom, setZoom] = useState(0.78);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -35,13 +35,14 @@ function Studio() {
   const fileRef = useRef<HTMLInputElement>(null);
   const flow = useReactFlow();
 
-  const visibleLevels = zoom < 0.85 ? [1] : [1, 2];
+  const visibleLevels = zoom < 0.85 ? [1, 2] : [1, 2, 3];
   const filteredNodes = data.nodes.filter((n) => activeLayers.has(n.layer) && visibleLevels.includes(n.level));
-  const nodes: Node[] = filteredNodes.map((n) => ({
-    id: n.id, type: "architecture", position: n.position, data: { item: n },
-    style: { opacity: focusedLayer && n.layer !== focusedLayer ? 0.16 : 1, transition: "opacity .2s" },
-  }));
   const nodeIds = new Set(filteredNodes.map((n) => n.id));
+  const nodes: Node[] = filteredNodes.map((n) => ({
+    id: n.id, type: "architecture", position: n.position, data: { item: n }, parentId: n.parentId && nodeIds.has(n.parentId) ? n.parentId : undefined,
+    extent: n.parentId && nodeIds.has(n.parentId) ? "parent" as const : undefined,
+    style: { width: n.metadata.width, height: n.metadata.height, opacity: focusedLayer && n.layer !== focusedLayer ? 0.16 : 1, transition: "opacity .2s" },
+  }));
   const edges: Edge[] = data.edges.filter((e) => nodeIds.has(e.source) && nodeIds.has(e.target)).map((e) => ({
     id: e.id, source: e.source, target: e.target, label: e.metadata?.label,
     animated: e.relationType === "message",
@@ -105,15 +106,15 @@ function Studio() {
         <section className="sidebar-section"><div className="section-title"><span>LAYERS</span><button onClick={() => setFocusedLayer(null)}>Clear focus</button></div>
           <div className="layer-list">{layerInfo.map(({ id, label, icon: Icon, color }) => <div className={`layer-row ${focusedLayer === id ? "focused" : ""}`} key={id}><button className={`check ${activeLayers.has(id) ? "on" : ""}`} style={{ "--layer-color": color } as React.CSSProperties} onClick={() => toggleLayer(id)}>{activeLayers.has(id) && "✓"}</button><button className="layer-name" onClick={() => setFocusedLayer(focusedLayer === id ? null : id)}><Icon size={16} style={{ color }}/>{label}</button><span>{data.nodes.filter((n) => n.layer === id).length}</span></div>)}</div>
         </section>
-        <section className="sidebar-section explorer"><div className="section-title"><span>EXPLORER</span></div><div className="tree"><p><ChevronDown/> <Boxes/> <b>Commerce Platform</b></p><p><ChevronRight/> <Network/> API Gateway</p><p><ChevronDown/> <Boxes/> Services</p><p className="indent active"><span/> <Boxes/> Order Service</p><p className="indent"><span/> <Boxes/> Auth Service</p><p><ChevronRight/> <Database/> Data Stores</p><p><ChevronRight/> <Globe2/> External Systems</p></div></section>
+        <section className="sidebar-section explorer"><div className="section-title"><span>EXPLORER</span></div><div className="tree"><p><ChevronDown/> <Boxes/> <b>Commerce Platform</b></p><p><ChevronDown/> <Network/> Network Fabric</p><p className="indent"><span/> <Network/> Edge Router / Firewall</p><p className="indent"><span/> <Network/> Core &amp; ToR Switches</p><p><ChevronDown/> <Server/> Compute Servers</p><p className="indent active"><span/> <Boxes/> Production Host 01</p><p><ChevronRight/> <Database/> Data Stores</p><p><ChevronRight/> <Globe2/> External Systems</p></div></section>
         <div className="sidebar-footer"><button><CircleHelp size={16}/> Help & documentation</button><button><FileJson size={16}/> Data schema v1.0</button></div>
       </aside>
       <section className="canvas">
         <div className="canvas-heading"><div><span>ARCHITECTURE MAP</span><h1>Commerce Platform</h1></div><div className="environment"><span/> Production</div></div>
-        <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} onConnect={onConnect} onNodeClick={(_, node) => { setSelected(node.data.item as ArchitectureNodeType); setDetailOpen(true); }} onMove={(_, viewport) => setZoom(viewport.zoom)} defaultViewport={{ x: 80, y: 120, zoom: .78 }} minZoom={.35} maxZoom={1.8} fitViewOptions={{ padding: .2 }}>
+        <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} onConnect={onConnect} onNodeClick={(_, node) => { setSelected(node.data.item as ArchitectureNodeType); setDetailOpen(true); }} onMove={(_, viewport) => setZoom(viewport.zoom)} fitView minZoom={.35} maxZoom={1.8} fitViewOptions={{ padding: .16, maxZoom: .78 }}>
           <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="#263044"/><Controls position="bottom-left" showInteractive={false}/><MiniMap pannable zoomable nodeColor={(n) => layerInfo.find((l) => l.id === (n.data.item as ArchitectureNodeType).layer)?.color ?? "#888"}/>
           <Panel position="top-right" className="canvas-toolbar"><button title="Fit view" onClick={() => flow.fitView({ duration: 500, padding: .2 })}><Focus size={16}/></button><span>{Math.round(zoom * 100)}%</span><button title="Toggle details" onClick={() => setDetailOpen(!detailOpen)}><PanelRightClose size={16}/></button></Panel>
-          <Panel position="bottom-center" className="zoom-hint"><span className={zoom < .85 ? "active" : ""}>OVERVIEW</span><i/><span className={zoom >= .85 ? "active" : ""}>DETAIL</span><small>Zoom in to reveal internal components</small></Panel>
+          <Panel position="bottom-center" className="zoom-hint"><span className={zoom < .85 ? "active" : ""}>TOPOLOGY</span><i/><span className={zoom >= .85 ? "active" : ""}>COMPONENTS</span><small>Zoom in to reveal server internals</small></Panel>
         </ReactFlow>
         <div className="legend"><span><i className="api"/> API</span><span><i className="db"/> Database</span><span><i className="mq"/> Message queue</span><span><i className="file"/> File</span></div>
       </section>

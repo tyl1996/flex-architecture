@@ -16,6 +16,12 @@ export interface ArchitectureNode {
     description?: string;
     version?: string;
     endpoint?: string;
+    width?: number;
+    height?: number;
+    deviceRole?: string;
+    ipAddress?: string;
+    subnet?: string;
+    specs?: string;
     links?: { label: string; url: string }[];
     [key: string]: unknown;
   };
