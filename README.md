@@ -29,6 +29,7 @@ npm run dev
 - API, Database, Message Queue, File 관계별 색상/선 스타일
 - 이름, 타입, endpoint 통합 검색 및 검색 결과로 이동
 - 노드 속성, 연결 관계, 관련 링크 상세 패널
+- 화면에서 노드를 직접 생성·배치·삭제하고 핸들을 드래그해 연결하는 편집 기능
 - 스키마 검증을 포함한 JSON import와 현재 모델 export
 - 태블릿/모바일 대응 사이드바 및 오버레이 상세 패널
 
@@ -39,4 +40,4 @@ npm run dev
 
 ## 기술 구성
 
-MVP는 Next.js 15, TypeScript, React 19, React Flow로 구현했습니다. 향후 NestJS API와 PostgreSQL 저장소는 문서의 목표 구조대로 독립 배포 가능한 서비스로 추가합니다. 초기 버전은 요구 범위에 맞춰 브라우저 JSON을 데이터 소스로 사용합니다.
+MVP는 Next.js 15, TypeScript, React 19, React Flow로 구현했습니다. 향후 NestJS API와 PostgreSQL 저장소는 문서의 목표 구조대로 독립 배포 가능한 서비스로 추가합니다. 화면에서 직접 변경한 모델은 현재 브라우저 메모리에 유지되며 JSON으로 내보낼 수 있습니다.
